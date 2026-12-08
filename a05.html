@@ -622,7 +622,7 @@ const CLOSING = {
 // ═══════════════════════════════════════════
 const ca = document.getElementById('chatArea');
 let PID = params.get('pid') || '';
-let stepIdx = 0, roundIdx = 0, finalChoice = null, finished = false, startCode = '';
+let stepIdx = 0, roundIdx = 0, finalChoice = null, finished = false, startCode = '', TOKEN = '';
 const stepT = STEPS.map(()=>({ start:null, qShown:null, submit:null, choice:'', correct:'' }));
 
 const expLog = { events: [] };
@@ -667,6 +667,7 @@ async function tryStart(){
       const res = await fetch(url);
       const data = await res.json();
       if(!data.ok) throw new Error(data.msg || '無法開始，請舉手告知研究者。');
+      TOKEN = data.token || '';
     }
     startCode = code;
     begin();
@@ -846,7 +847,7 @@ function startStep(i){
 function buildPayload(){
   return {
     action: 'submit',
-    pid: expLog.pid, cond: COND, style: STYLE, cue: CUE, code: startCode,
+    pid: expLog.pid, cond: COND, style: STYLE, cue: CUE, token: TOKEN,
     started_at: expLog.started_at, completed_at: expLog.completed_at, total_sec: expLog.total_sec,
     steps: stepT.map(t => ({
       choice: t.choice, correct: t.correct,
