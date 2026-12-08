@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS Flexbox 學習</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden}
+body{font-family:'DM Sans','Noto Sans TC',sans-serif;background:#F5F6FA}
+.frame{width:100vw;height:100vh;position:relative;overflow:hidden;background:#F5F6FA}
+
+/* topbar：只保留標誌與標題 */
+.topbar{position:absolute;top:0;left:0;width:100%;height:52px;background:#1C2333;display:flex;align-items:center;padding:0 24px;z-index:20}
+.tb-left{display:flex;align-items:center;gap:10px}
+.tb-logo{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,#4A9EF5,#1D6ED4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+.tb-title{color:#C8CDD8;font-size:12.5px;font-weight:500}
+
+.layout{position:absolute;top:52px;left:0;right:0;bottom:0;display:flex}
+
+/* 左側欄：保留寬度，只顯示固定文字 */
+.left{width:280px;flex-shrink:0;background:#1C2333;display:flex;flex-direction:column;overflow:hidden}
+.left-inner{flex:1;padding:22px 18px}
+.micro{font-size:10px;font-weight:700;letter-spacing:.12em;color:#3D4D6A;margin-bottom:10px}
+.left-text{font-size:13px;color:#8892A4;line-height:1.6}
+
+/* debug 面板 */
+.debug{padding:14px 18px;background:#161B28;border-top:1px solid #1E2538;flex-shrink:0;display:none}
+.debug.show{display:block}
+.debug-title{font-size:10px;font-weight:700;letter-spacing:.1em;color:#E0A040;margin:0 0 8px}
+.debug-btns{display:flex;gap:6px;margin-bottom:10px}
+.dbtn{flex:1;padding:7px 0;border-radius:6px;border:1px solid #2D3548;background:#1C2333;color:#8892A4;font-family:inherit;font-size:12px;cursor:pointer}
+.dbtn.on{background:#4A9EF5;border-color:#4A9EF5;color:#fff}
+
+/* 右側主區 */
+.right{flex:1;background:#F5F6FA;display:flex;flex-direction:column;overflow:hidden;border-left:1px solid #DDE2EE}
+.right-hdr{height:56px;padding:0 24px;background:#fff;flex-shrink:0;display:flex;align-items:center}
+.right-title{font-size:17px;font-weight:700;color:#1B2131;letter-spacing:-.01em}
+
+/* 對話提示線索：標題下方整條；三個條件高度相同 */
+.cue-bar{height:48px;padding:0 24px 12px;background:#fff;border-bottom:1px solid #DDE2EE;flex-shrink:0;display:flex;align-items:center}
+.cue-pro{display:flex;gap:8px;width:100%}
+.cue-seg{flex:1;height:10px;border-radius:5px;background:#E4E8F1;overflow:hidden}
+.cue-seg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4A9EF5,#1D6ED4);border-radius:5px;transition:width .5s ease}
+.cue-txt{width:100%;height:36px;display:flex;align-items:center;font-size:14px;color:#3A4257;background:#F1F5FC;border:1px solid #DCE5F3;border-radius:8px;padding:0 16px}
+.cue-txt b{color:#1A5EC9;font-weight:600}
+
+/* 對話區 */
+.chat-area{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:14px;scrollbar-width:none;-ms-overflow-style:none}
+.chat-area::-webkit-scrollbar{display:none}
+.chat-area > *{flex-shrink:0}
+.ai-bubble code,.q-text code,.q-final code{white-space:nowrap}
+
+.ai-msg{display:flex;gap:11px;align-items:flex-start}
+.av{width:38px;height:38px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#4A9EF5,#1D6ED4);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;box-shadow:0 2px 8px rgba(74,158,245,.25)}
+.ai-bubble{background:#fff;border:1px solid #DDE2EE;border-radius:4px 14px 14px 14px;padding:13px 16px;font-size:15px;line-height:1.75;color:#1B2131;max-width:680px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.ai-bubble strong{color:#1A5EC9;font-weight:600}
+.ai-bubble code{font-family:'DM Mono',monospace;font-size:13px;background:#EEF3FF;padding:2px 6px;border-radius:3px;color:#2B5CC4}
+
+.info-card{margin-left:49px;background:#fff;border:1px solid #DDE2EE;border-radius:10px;padding:14px 16px;max-width:680px}
+.info-title{font-size:11px;font-weight:700;letter-spacing:.08em;color:#9AA3B5;margin-bottom:10px}
+.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ref-item{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:7px;background:#F5F6FA;border:1px solid #EAECF2}
+.ref-tag{font-family:'DM Mono',monospace;font-size:12px;font-weight:500;color:#2B5CC4;background:#EEF3FF;padding:2px 7px;border-radius:3px;flex-shrink:0;margin-top:2px}
+.ref-desc{font-size:13px;color:#5C6480;line-height:1.5}
+
+.schema{border:2px solid #4A9EF5;border-radius:8px;padding:28px 14px 14px;position:relative;background:#F7FAFF;display:flex;gap:10px;margin-bottom:12px}
+.schema-label{position:absolute;top:6px;left:12px;font-family:'DM Mono',monospace;font-size:11.5px;font-weight:500;color:#1A5EC9}
+.schema-item{flex:1;border:1.5px solid #F0A43A;background:#FFF6E8;border-radius:6px;padding:8px 10px;font-size:12px;color:#8A5010;font-family:'DM Mono',monospace;min-height:62px}
+.schema-sub{margin-top:8px;border:1.5px dashed #C8CDD8;background:#fff;border-radius:4px;padding:4px 8px;font-size:11px;color:#9AA3B5}
+
+/* 主軸／交錯軸示意 */
+.axis-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.axis-box{border:1.5px dashed #9AA3B5;border-radius:6px;height:130px;position:relative;background:#fff}
+.axis-h,.axis-v{position:absolute;font-size:11.5px;font-family:'DM Mono',monospace;font-weight:500}
+.axis-main{color:#1A5EC9}.axis-cross{color:#C07A1C}
+.axis-line-h{position:absolute;left:14px;right:14px;top:50%;height:2px}
+.axis-line-v{position:absolute;top:14px;bottom:14px;left:50%;width:2px}
+.axis-line-h.main,.axis-line-v.main{background:#4A9EF5}
+.axis-line-h.cross,.axis-line-v.cross{background:repeating-linear-gradient(90deg,#F0A43A 0 6px,transparent 6px 10px)}
+.axis-line-v.cross{background:repeating-linear-gradient(180deg,#F0A43A 0 6px,transparent 6px 10px)}
+
+.code-block{margin-left:49px;background:#13161F;border-radius:10px;overflow:hidden;border:1px solid #1E2538;max-width:640px}
+.code-hdr{padding:7px 14px;background:#1A1E2C;display:flex;align-items:center;gap:6px;border-bottom:1px solid #252A38}
+.cdot{width:9px;height:9px;border-radius:50%}
+.clang{margin-left:auto;font-size:10px;color:#3D4D6A;font-family:'DM Mono',monospace;letter-spacing:.06em}
+.code-lines{padding:10px 0}
+.code-row{display:flex;align-items:baseline;padding:1px 0}
+.ln{width:38px;text-align:right;padding-right:14px;font-family:'DM Mono',monospace;font-size:11px;color:#2D3D55;flex-shrink:0;user-select:none}
+.lc{font-family:'DM Mono',monospace;font-size:13px;line-height:1.85;white-space:pre;color:#C8CDD8}
+.kw{color:#7CB9FF}.sel{color:#F8C4FF}.str{color:#98D980}.cm{color:#3D5070;font-style:italic}
+
+/* 實際渲染 */
+.preview-block{margin-left:49px;background:#FAFBFD;border:1px solid #E8EBF2;border-radius:10px;padding:14px 18px;max-width:640px}
+.cmp-grid{display:grid;gap:14px}
+.cmp-title{font-family:'DM Mono',monospace;font-size:11.5px;color:#5C6480;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.demo-box{border:1.5px dashed #9AA3B5;border-radius:6px;padding:8px;background:#fff;position:relative}
+.demo-card{width:64px;height:44px;border-radius:5px;background:#FFE3B8;border:1.5px solid #F0A43A;color:#8A5010;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:3px;flex-shrink:0}
+.demo-card.auto{height:auto;min-height:44px}
+.demo-card.w{width:auto;padding:0 14px;height:36px}
+.corner-note{position:absolute;right:10px;bottom:8px;font-size:11px;color:#9AA3B5;font-family:'DM Mono',monospace}
+.render-note{font-size:11px;color:#BCC3D3;font-family:'DM Mono',monospace;margin-top:8px;padding-top:7px;border-top:1px dashed #E2E6EE}
+
+.ai-question{margin-left:49px;max-width:680px}
+.q-text{font-size:14px;font-weight:600;color:#1B2131;margin-bottom:10px;line-height:1.5}
+.q-text code{font-family:'DM Mono',monospace;font-size:13px;background:#EEF3FF;padding:2px 6px;border-radius:3px;color:#2B5CC4;font-weight:500}
+.response-btns{display:flex;gap:8px;flex-wrap:wrap}
+.res-btn{padding:9px 18px;border-radius:8px;border:1.5px solid #DDE2EE;background:#fff;font-family:inherit;font-size:13px;font-weight:500;color:#2C3347;cursor:pointer;transition:all .15s}
+.res-btn:hover{border-color:#4A9EF5;background:#EDF4FF;color:#1A5EC9}
+.res-btn.clicked{border-color:#4A9EF5;background:#EDF4FF;color:#1A5EC9;pointer-events:none}
+.res-btn:disabled{cursor:default}
+
+.user-msg{display:flex;justify-content:flex-end}
+.user-bubble{background:#4A9EF5;border-radius:14px 4px 14px 14px;padding:10px 16px;font-size:14px;color:#fff;max-width:320px}
+
+.q-block{margin-left:49px;max-width:680px;background:#fff;border:1.5px solid #4A9EF5;border-radius:10px;padding:16px 18px}
+.q-label{font-size:10px;font-weight:700;letter-spacing:.1em;color:#4A9EF5;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.q-dot{width:6px;height:6px;border-radius:50%;background:#4A9EF5;flex-shrink:0}
+.q-final{font-size:15px;font-weight:600;color:#1B2131;line-height:1.5;margin-bottom:12px}
+.q-final code{font-family:'DM Mono',monospace;font-size:13px;background:#EEF3FF;padding:2px 6px;border-radius:3px;color:#2B5CC4;font-weight:500}
+.opts{display:flex;flex-direction:column;gap:7px}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:8px;border:1.5px solid #DDE2EE;background:#FAFBFD;cursor:pointer;font-size:13px;color:#2C3347;transition:all .15s}
+.opt:hover{border-color:#4A9EF5;background:#EDF4FF}
+.opt.selected{border-color:#4A9EF5;background:#EDF4FF}
+.opt.selected .opt-badge{background:#4A9EF5;color:#fff}
+.opts.locked .opt{pointer-events:none}
+.opt-badge{width:24px;height:24px;border-radius:5px;flex-shrink:0;background:#F0F2F7;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#6B7592;font-family:'DM Mono',monospace;transition:all .15s}
+.opt-tag{font-family:'DM Mono',monospace;font-size:13px}
+
+.fade-in{animation:fadeUp .35s ease forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.right-footer{padding:12px 24px;background:#fff;border-top:1px solid #DDE2EE;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.footer-hint{font-size:12px;color:#9AA3B5}
+.btn-submit{padding:10px 24px;border-radius:7px;border:none;font-family:inherit;font-size:13px;font-weight:600;color:#fff;cursor:pointer;display:flex;align-items:center;gap:7px;background:linear-gradient(135deg,#4A9EF5,#1D6ED4);box-shadow:0 3px 10px rgba(29,110,212,.25);opacity:.45;pointer-events:none;transition:all .2s}
+.btn-submit.ready{opacity:1;pointer-events:auto}
+.btn-submit.sent{opacity:.45;pointer-events:none}
+.btn-submit svg{width:13px;height:13px}
+
+/* ── 開始畫面 ── */
+.start-overlay{position:fixed;inset:0;background:rgba(28,35,51,.92);z-index:100;display:flex;align-items:center;justify-content:center}
+.start-overlay.hide{display:none}
+.start-card{width:420px;background:#fff;border-radius:14px;padding:32px 34px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.start-title{font-size:20px;font-weight:700;color:#1B2131;margin-bottom:8px}
+.start-desc{font-size:14px;color:#5C6480;line-height:1.7;margin-bottom:22px}
+.start-label{font-size:12px;font-weight:600;color:#3A4257;margin-bottom:6px;display:block}
+.start-input{width:100%;padding:11px 14px;border:1.5px solid #DDE2EE;border-radius:8px;font-family:inherit;font-size:16px;letter-spacing:.08em;margin-bottom:16px;outline:none}
+.start-input:focus{border-color:#4A9EF5}
+.start-btn{width:100%;padding:12px 0;border:none;border-radius:8px;font-family:inherit;font-size:15px;font-weight:600;color:#fff;cursor:pointer;background:linear-gradient(135deg,#4A9EF5,#1D6ED4)}
+.start-btn:disabled{opacity:.5;cursor:default}
+.start-msg{min-height:20px;margin-top:12px;font-size:13px;color:#D14343;line-height:1.5}
+.start-note{margin-top:10px;font-size:11px;color:#9AA3B5}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="topbar">
+    <div class="tb-left">
+      <div class="tb-logo">AI</div>
+      <span class="tb-title">CSS Flexbox 學習　實驗介面</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="left">
+      <div class="left-inner">
+        <div class="micro">學習內容</div>
+        <div class="left-text">CSS Flexbox</div>
+      </div>
+      <div class="debug" id="debugPanel">
+        <div class="debug-title">DEBUG　跳到步驟</div>
+        <div class="debug-btns">
+          <button class="dbtn" onclick="startStep(0)">1</button>
+          <button class="dbtn" onclick="startStep(1)">2</button>
+          <button class="dbtn" onclick="startStep(2)">3</button>
+          <button class="dbtn" onclick="startStep(3)">4</button>
+          <button class="dbtn" onclick="startStep(4)">5</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="right-hdr">
+        <div class="right-title">AI 學習助教</div>
+      </div>
+      <div class="cue-bar" id="cueSlot"></div>
+
+      <div class="chat-area" id="chatArea"></div>
+
+      <div class="right-footer">
+        <span class="footer-hint" id="footerHint"></span>
+        <button class="btn-submit" id="submitBtn">
+          <span id="submitLabel">提交並繼續</span>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 開始畫面：六個版本完全相同，不顯示任何條件資訊 -->
+<div class="start-overlay" id="startOverlay">
+  <div class="start-card">
+    <div class="start-title">CSS Flexbox 學習</div>
+    <div class="start-desc">請等候研究者說明。聽到開始代碼後，輸入代碼並點選「開始學習」。</div>
+    <div id="pidBox" class="hidden">
+      <label class="start-label" for="pidSelect">座位編號</label>
+      <select class="start-input" id="pidSelect"></select>
+    </div>
+    <label class="start-label" for="codeInput">開始代碼</label>
+    <input class="start-input" id="codeInput" autocomplete="off" inputmode="numeric">
+    <button class="start-btn" id="startBtn">開始學習</button>
+    <div class="start-msg" id="startMsg"></div>
+    <div class="start-note" id="startNote"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// 版本設定（由建置程式寫入，六個檔案只差這兩行）
+// ═══════════════════════════════════════════
+const STYLE = 'TL';          // TL 任務導向／SL 社交導向
+const CUE   = 'Pro';            // NoC 無提示／Pro 進度條／Txt 文字提示
+const COND  = STYLE + '-' + CUE;
+
+// ═══════════════════════════════════════════
+// 共用設定：部署 Apps Script 後填入
+// ═══════════════════════════════════════════
+const GAS_URL       = 'https://script.google.com/macros/s/AKfycbwNMfPKhmfdbPD4WAeNMsSQUquBri1vZfmJSfMux5rIjBo5SYEVn56mGL5HavnQ3NqM3A/exec';        // Apps Script 網頁應用程式網址（…/exec）；留空為離線測試模式
+const FORM2_PREFILL = 'https://docs.google.com/forms/d/e/1FAIpQLScunsI9StcDC9dFFHvkqBffetLWlAJRY1LZ7WYMKmw2Y7qshw/viewform?usp=pp_url&entry.1677171214={pid}';          // 表單二預先填入連結，座位編號處寫 {pid}；留空則顯示「關閉視窗」
+
+// 網址參數：?pid=P07&wait=900&debug=1
+const params  = new URLSearchParams(location.search);
+const WAIT_MS = parseInt(params.get('wait')) || 900;      // AI 回覆前等待時間，六條件相同
+const DEBUG   = params.get('debug') === '1';
+const N_PARTICIPANTS = 21;
+
+// ═══════════════════════════════════════════
+// 版面元件
+// ═══════════════════════════════════════════
+function codeBlock(lang, lines){
+  return `<div class="code-block">
+    <div class="code-hdr">
+      <div class="cdot" style="background:#FF5F56"></div>
+      <div class="cdot" style="background:#FFBD2E"></div>
+      <div class="cdot" style="background:#27C93F"></div>
+      <span class="clang">${lang}</span>
+    </div>
+    <div class="code-lines">${lines.map((l,i)=>
+      `<div class="code-row"><span class="ln">${i+1}</span><span class="lc">${l}</span></div>`).join('')}
+    </div></div>`;
+}
+function cssBlock(sel, props){
+  const lines = [`<span class="sel">${sel}</span> {`];
+  props.forEach(([k,v,c])=>{
+    lines.push(`  <span class="kw">${k}</span>: <span class="str">${v}</span>;` + (c ? `  <span class="cm">← ${c}</span>` : ''));
+  });
+  lines.push('}');
+  return codeBlock('CSS', lines);
+}
+function demo(style, o = {}){
+  const h = o.h || 160;
+  const labels = o.labels || ['1','2','3'];
+  const cls = 'demo-card' + (o.auto ? ' auto' : '') + (o.wide ? ' w' : '');
+  const cards = labels.map(l=>`<div class="${cls}">${l}</div>`).join('');
+  const note = o.note ? `<span class="corner-note">${o.note}</span>` : '';
+  return `<div class="demo-box" style="display:flex;${style};height:${h}px">${cards}${note}</div>`;
+}
+function preview(cols, note){
+  const grid = `<div class="cmp-grid" style="grid-template-columns:repeat(${cols.length},1fr)">${
+    cols.map(c=>`<div>${c.title ? `<div class="cmp-title">${c.title}</div>` : ''}${c.html}</div>`).join('')}</div>`;
+  return `<div class="preview-block">${grid}${note ? `<div class="render-note">${note}</div>` : ''}</div>`;
+}
+function refCard(title, items){
+  return `<div class="info-card"><div class="info-title">${title}</div><div class="ref-grid">${
+    items.map(([t,d])=>`<div class="ref-item"><span class="ref-tag">${t}</span><span class="ref-desc">${d}</span></div>`).join('')
+  }</div></div>`;
+}
+
+// ═══════════════════════════════════════════
+// 五個步驟的內容
+// 每回合的 ai、q 分為 TL（任務導向）與 SL（社交導向）兩種措辭；
+// 範例、示意圖、按鈕選項與確認題兩種風格完全相同。
+// 每個步驟 6 回合：前 5 回合為說明＋按鈕回應，第 6 回合為確認題。
+// ═══════════════════════════════════════════
+const NAV = ['首頁','作品','關於','聯絡'];
+
+const STEPS = [
+
+// ── Step 1：認識容器 ──
+{ name:'認識容器', rounds:[
+  { ai:{
+      TL:`Flexbox 是 CSS 的一種排版方式，用來控制一組元素的<strong>排列方向、對齊與間距</strong>。使用 Flexbox 的第一步，是建立一個 <strong>Flex 容器（flex container）</strong>。`,
+      SL:`嗨！歡迎來到 Flexbox 小教室 👋 Flexbox 是 CSS 裡超好用的排版方式，可以幫你控制一組元素的<strong>排列方向、對齊和間距</strong>。要開始用 Flexbox，第一步就是建立一個 <strong>Flex 容器（flex container）</strong>！`},
+    q:{ TL:`你對 Flexbox 的概念熟悉嗎？`,
+        SL:`開始之前想先認識你一下～你對 Flexbox 熟悉嗎？😊`},
+    btns:['完全陌生','有一點印象','已有基本了解'] },
+
+  { ai:{
+      TL:`Flexbox 由兩種角色組成：<strong>容器</strong>與<strong>項目</strong>。父元素設定 <code>display: flex</code> 後成為容器，它的<strong>直接子元素</strong>會自動成為 flex 項目。`,
+      SL:`好，我們一起來看看吧！Flexbox 裡有兩個主角：<strong>容器</strong>和<strong>項目</strong>。父元素設定 <code>display: flex</code> 之後就變成容器，而它的<strong>直接子元素</strong>會自動變成 flex 項目喔！`},
+    blocks:[`<div class="info-card">
+      <div class="info-title">結構示意</div>
+      <div class="schema">
+        <span class="schema-label">.gallery　容器（父元素）</span>
+        <div class="schema-item">.card　項目<div class="schema-sub">h3　不是項目</div></div>
+        <div class="schema-item">.card　項目</div>
+        <div class="schema-item">.card　項目</div>
+      </div>
+      <div class="ref-grid">
+        <div class="ref-item"><span class="ref-tag">容器</span><span class="ref-desc">設定了 display: flex 的父元素</span></div>
+        <div class="ref-item"><span class="ref-tag">項目</span><span class="ref-desc">容器的直接子元素，由容器決定排列</span></div>
+      </div></div>`],
+    q:{ TL:`只有直接子元素會成為項目，子元素內的 <code>h3</code> 不是項目。這個規則清楚嗎？`,
+        SL:`小提醒：只有直接子元素才是項目，像子元素裡面的 <code>h3</code> 就不算喔～這樣清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`以下是一個作品展示區。<code>display: flex</code> 必須寫在<strong>父元素</strong> <code>.gallery</code> 上，而不是寫在每一張 <code>.card</code> 上。`,
+      SL:`你做得很好！👍 來看一個作品展示區的例子。記得，<code>display: flex</code> 要寫在<strong>父元素</strong> <code>.gallery</code> 上，不是寫在每一張 <code>.card</code> 上喔！`},
+    blocks:[
+      codeBlock('HTML',[
+        `<span class="sel">&lt;div class="gallery"&gt;</span>  <span class="cm">← 容器</span>`,
+        `  <span class="str">&lt;div class="card"&gt;</span>1<span class="str">&lt;/div&gt;</span>  <span class="cm">← 項目</span>`,
+        `  <span class="str">&lt;div class="card"&gt;</span>2<span class="str">&lt;/div&gt;</span>  <span class="cm">← 項目</span>`,
+        `  <span class="str">&lt;div class="card"&gt;</span>3<span class="str">&lt;/div&gt;</span>  <span class="cm">← 項目</span>`,
+        `<span class="sel">&lt;/div&gt;</span>`]),
+      cssBlock('.gallery',[['display','flex','寫在父元素']])],
+    q:{ TL:`觀察 CSS 第 1 至 2 行，<code>display: flex</code> 設定在 <code>.gallery</code> 上。看完了嗎？`,
+        SL:`看一下 CSS 第 1 至 2 行，<code>display: flex</code> 就寫在 <code>.gallery</code> 這裡～看完了嗎？`},
+    btns:['看完了','需要再看一下'] },
+
+  { ai:{
+      TL:`以下是同一段 HTML 在設定前後的渲染結果。未設定時，<code>div</code> 由上而下堆疊；設定 <code>display: flex</code> 後，項目改為<strong>水平排列</strong>。`,
+      SL:`接下來是最有趣的部分！✨ 同一段 HTML，設定前後差很多：沒設定時，<code>div</code> 會由上往下疊；加上 <code>display: flex</code> 之後，項目就變成<strong>水平排列</strong>了！`},
+    blocks:[preview([
+      {title:'未設定 display: flex', html:`<div class="demo-box" style="height:200px"><div class="demo-card">1</div><div class="demo-card">2</div><div class="demo-card">3</div></div>`},
+      {title:'.gallery { display: flex; }', html:demo('', {h:200})}
+    ], '↑ 虛線框為 .gallery 容器，橘色方塊為 .card 項目')],
+    q:{ TL:`比較左右兩個容器中項目的排列差異。確認觀察完畢後繼續。`,
+        SL:`比較一下左右兩邊的排列，有沒有發現不一樣？看完就可以繼續囉！`},
+    btns:['確認完畢'] },
+
+  { ai:{
+      TL:`只設定 <code>display: flex</code>、不做其他設定時，項目預設<strong>由左至右排列</strong>，並<strong>靠容器左上方</strong>。改變方向與對齊方式，將在後續步驟說明。`,
+      SL:`還有一個小細節～只設定 <code>display: flex</code>、其他都不設定的話，項目預設會<strong>由左至右排列</strong>，而且<strong>靠在容器左上方</strong>。怎麼改方向和對齊，我們後面再一起學！`},
+    blocks:[preview([{title:'.gallery { display: flex; }　容器寬度較大時', html:demo('', {h:150, note:'右側與下方保留空白'})}],
+      '↑ 預設情況下，項目不會自動置中或分散到兩端')],
+    q:{ TL:`項目預設由左至右排列，並靠容器左上方。這個預設行為清楚嗎？`,
+        SL:`項目預設由左至右排、靠在左上方，這樣有清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`最後一個問題，確認你對容器與項目的理解。`,
+      SL:`太棒了，你已經走到這一步的最後一關！🎉 來個小問題，看看你對容器和項目的理解～`},
+    blocks:[codeBlock('HTML',[
+      `<span class="sel">&lt;div class="gallery"&gt;</span>`,
+      `  <span class="str">&lt;div class="card"&gt;</span>`,
+      `    &lt;h3&gt;作品一&lt;/h3&gt;`,
+      `  <span class="str">&lt;/div&gt;</span>`,
+      `<span class="sel">&lt;/div&gt;</span>`])],
+    final:{ q:`若 <code>.gallery</code> 設定了 <code>display: flex</code>，上方程式碼中哪一個是 <strong>flex 項目</strong>？`,
+      opts:['.gallery','.card','h3','.card 與 h3 都是'], answer:1 } }
+]},
+
+// ── Step 2：排列方向 ──
+{ name:'排列方向', rounds:[
+  { ai:{
+      TL:`本步驟說明 <code>flex-direction</code>。此屬性決定項目的排列方向，也就是 Flexbox 的<strong>主軸（main axis）</strong>方向。`,
+      SL:`歡迎回來！😄 上一步你已經會建立容器了，這一步我們來玩「方向」！<code>flex-direction</code> 可以決定項目要往哪個方向排，也就是 Flexbox 的<strong>主軸（main axis）</strong>方向。`},
+    q:{ TL:`準備好後點選繼續。`,
+        SL:`準備好一起換個方向看看了嗎？`},
+    btns:['準備好了'] },
+
+  { ai:{
+      TL:`<code>flex-direction</code> 有四個值。常用的是 <code>row</code> 與 <code>column</code>，另外兩個值為反向排列。`,
+      SL:`<code>flex-direction</code> 有四個值，我幫你整理成一張小卡～最常用的是 <code>row</code> 和 <code>column</code>，另外兩個就是把順序反過來而已！`},
+    blocks:[refCard('flex-direction 的四個值',[
+      ['row','預設值，由左至右水平排列'],
+      ['row-reverse','由右至左水平排列'],
+      ['column','由上而下垂直排列'],
+      ['column-reverse','由下而上垂直排列']])],
+    q:{ TL:`四個值的差別清楚嗎？`,
+        SL:`四個值的差別有清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`<code>flex-direction</code> 同樣寫在<strong>容器</strong> <code>.gallery</code> 上，加在 <code>display: flex</code> 之後。`,
+      SL:`來看程式碼怎麼寫吧！一樣是寫在<strong>容器</strong> <code>.gallery</code> 上，在 <code>display: flex</code> 下面再加一行就好，很簡單對吧 😉`},
+    blocks:[cssBlock('.gallery',[['display','flex'],['flex-direction','column','改成垂直排列']])],
+    q:{ TL:`觀察第 3 行，<code>flex-direction</code> 設定在容器上。看完了嗎？`,
+        SL:`看一下第 3 行，<code>flex-direction</code> 也是寫在容器上喔～看完了嗎？`},
+    btns:['看完了','需要再看一下'] },
+
+  { ai:{
+      TL:`以下比較兩個值的渲染結果。左側為預設的 <code>row</code>；右側設定 <code>column</code> 後，項目改為<strong>由上而下排列</strong>。`,
+      SL:`我們來實際比較一下！左邊是預設的 <code>row</code>，右邊改成 <code>column</code>，項目就從水平排列變成<strong>由上而下排列</strong>了 ✨`},
+    blocks:[preview([
+      {title:'flex-direction: row', html:demo('flex-direction:row', {h:180})},
+      {title:'flex-direction: column', html:demo('flex-direction:column', {h:180})}
+    ], '↑ 兩邊的 HTML 完全相同，只差 flex-direction 的值')],
+    q:{ TL:`比較左右兩側的排列方向。確認觀察完畢後繼續。`,
+        SL:`左右兩邊的方向差異看出來了嗎？看完就繼續囉！`},
+    btns:['確認完畢'] },
+
+  { ai:{
+      TL:`項目排列的方向稱為<strong>主軸</strong>，與主軸垂直的方向稱為<strong>交錯軸（cross axis）</strong>。<code>row</code> 的主軸為水平；設定 <code>column</code> 後，主軸改為垂直。後續兩個步驟會使用這兩個概念。`,
+      SL:`這裡有個很重要的觀念，後面兩步都會用到喔！項目排列的方向叫<strong>主軸</strong>，和主軸垂直的方向叫<strong>交錯軸（cross axis）</strong>。<code>row</code> 的主軸是水平的；換成 <code>column</code>，主軸就變成垂直的了！`},
+    blocks:[`<div class="info-card"><div class="info-title">主軸與交錯軸</div><div class="axis-grid">
+      <div><div class="cmp-title">flex-direction: row</div><div class="axis-box">
+        <div class="axis-line-h main"></div><div class="axis-line-v cross"></div>
+        <span class="axis-h axis-main" style="right:14px;top:calc(50% + 6px)">主軸 →</span>
+        <span class="axis-v axis-cross" style="left:calc(50% + 8px);bottom:12px">交錯軸 ↓</span></div></div>
+      <div><div class="cmp-title">flex-direction: column</div><div class="axis-box">
+        <div class="axis-line-v main"></div><div class="axis-line-h cross"></div>
+        <span class="axis-v axis-main" style="left:calc(50% + 8px);bottom:12px">主軸 ↓</span>
+        <span class="axis-h axis-cross" style="right:14px;top:calc(50% + 6px)">交錯軸 →</span></div></div>
+    </div></div>`],
+    q:{ TL:`主軸隨 <code>flex-direction</code> 改變。這個觀念清楚嗎？`,
+        SL:`主軸跟著 <code>flex-direction</code> 改變，這個觀念清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`以下為本步驟的確認題。`,
+      SL:`你學得好快！🎉 這一步的最後一題來囉～`},
+    final:{ q:`想讓 <code>.gallery</code> 裡的項目<strong>由上而下</strong>排列，<code>flex-direction</code> 應該設定哪一個值？`,
+      opts:['row','row-reverse','column','column-reverse'], answer:2 } }
+]},
+
+// ── Step 3：主軸對齊 ──
+{ name:'主軸對齊', rounds:[
+  { ai:{
+      TL:`本步驟說明 <code>justify-content</code>。預設情況下，項目靠容器左側；<code>justify-content</code> 控制項目<strong>在主軸上的對齊方式與空間分配</strong>。`,
+      SL:`來到第三步囉！👏 還記得預設情況下，項目會靠在容器左邊嗎？這一步要學 <code>justify-content</code>，它負責項目<strong>在主軸上怎麼對齊、怎麼分配空間</strong>。`},
+    q:{ TL:`準備好後點選繼續。`,
+        SL:`一起來把項目排得更漂亮吧，準備好了嗎？`},
+    btns:['準備好了'] },
+
+  { ai:{
+      TL:`<code>justify-content</code> 常用的值有五個：前三個決定項目靠齊的位置，後兩個決定空間的分配方式。`,
+      SL:`<code>justify-content</code> 常用的值有五個，我整理在下面～前三個是「靠哪邊」，後兩個是「怎麼分散」！`},
+    blocks:[refCard('justify-content 常用的值',[
+      ['flex-start','預設值，項目靠主軸起點'],
+      ['center','項目在主軸置中'],
+      ['flex-end','項目靠主軸終點'],
+      ['space-between','頭尾貼齊兩端，中間平均分配'],
+      ['space-around','每個項目左右各留相同空間']])],
+    q:{ TL:`五個值的意思清楚嗎？`,
+        SL:`五個值的意思有清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`<code>justify-content</code> 寫在容器上。以下範例將項目置中。`,
+      SL:`程式碼一樣寫在容器上～例如想讓項目置中，只要加上這一行就可以了 😊`},
+    blocks:[cssBlock('.gallery',[['display','flex'],['justify-content','center','主軸置中']])],
+    q:{ TL:`觀察第 3 行的寫法。看完了嗎？`,
+        SL:`看一下第 3 行的寫法～看完了嗎？`},
+    btns:['看完了','需要再看一下'] },
+
+  { ai:{
+      TL:`以下比較三個靠齊的值。主軸為水平（<code>row</code>），項目分別靠左、置中、靠右。`,
+      SL:`先看「靠哪邊」的三個值！主軸是水平的（<code>row</code>），所以項目會分別靠左、置中、靠右 ✨`},
+    blocks:[preview([
+      {title:'flex-start', html:demo('justify-content:flex-start', {h:90})},
+      {title:'center', html:demo('justify-content:center', {h:90})},
+      {title:'flex-end', html:demo('justify-content:flex-end', {h:90})}
+    ], '↑ 三個容器都是 display: flex，只差 justify-content 的值')],
+    q:{ TL:`比較三種靠齊方式的差異。確認觀察完畢後繼續。`,
+        SL:`三種靠齊方式的差別看出來了嗎？看完就繼續囉！`},
+    btns:['確認完畢'] },
+
+  { ai:{
+      TL:`以下比較兩個分配空間的值。<code>space-between</code> 的頭尾項目<strong>貼齊容器兩端</strong>；<code>space-around</code> 在每個項目<strong>兩側保留相同空間</strong>，因此兩端也有空隙。`,
+      SL:`再來是「怎麼分散」的兩個值，這兩個很容易搞混，仔細看看喔！<code>space-between</code> 的頭尾項目會<strong>貼齊容器兩端</strong>；<code>space-around</code> 則是每個項目<strong>兩側都留一樣的空間</strong>，所以兩端也會有空隙 😉`},
+    blocks:[preview([
+      {title:'space-between', html:demo('justify-content:space-between', {h:90})},
+      {title:'space-around', html:demo('justify-content:space-around', {h:90})}
+    ], '↑ 注意最左和最右的項目與容器邊緣的距離')],
+    q:{ TL:`兩者的差別清楚嗎？`,
+        SL:`兩者的差別有清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`以下為本步驟的確認題。`,
+      SL:`你越來越上手了！🎉 這一步的最後一題，看看程式碼想想會怎麼排～`},
+    blocks:[cssBlock('.gallery',[['display','flex'],['justify-content','center']])],
+    final:{ q:`<code>.gallery</code> 加上上方設定後，三個項目會如何排列？`,
+      opts:['三個項目靠容器左邊','三個項目平均分散，頭尾貼齊容器兩端','每個項目左右各留相同空間，兩端也有空隙','三個項目聚在容器中間，左右兩側留相同空白'], answer:3 } }
+]},
+
+// ── Step 4：交錯軸對齊 ──
+{ name:'交錯軸對齊', rounds:[
+  { ai:{
+      TL:`本步驟說明 <code>align-items</code>。<code>justify-content</code> 控制主軸；<code>align-items</code> 控制<strong>交錯軸</strong>上的對齊。主軸為水平時，交錯軸為垂直方向。`,
+      SL:`第四步了，快到終點囉！💪 上一步學的 <code>justify-content</code> 管的是主軸；這一步要學 <code>align-items</code>，它管的是<strong>交錯軸</strong>上的對齊。主軸是水平的時候，交錯軸就是垂直方向喔！`},
+    q:{ TL:`準備好後點選繼續。`,
+        SL:`準備好學最後一個對齊屬性了嗎？`},
+    btns:['準備好了'] },
+
+  { ai:{
+      TL:`<code>align-items</code> 常用的值有四個。預設值 <code>stretch</code> 會使項目<strong>拉伸</strong>。`,
+      SL:`<code>align-items</code> 常用的值有四個～要特別注意預設值 <code>stretch</code>，它會讓項目被<strong>拉長</strong>喔！`},
+    blocks:[refCard('align-items 常用的值',[
+      ['stretch','預設值，未設定高度的項目會拉伸填滿交錯軸'],
+      ['flex-start','項目靠交錯軸起點'],
+      ['center','項目在交錯軸置中'],
+      ['flex-end','項目靠交錯軸終點']])],
+    q:{ TL:`四個值的意思清楚嗎？`,
+        SL:`四個值的意思有清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`以下為實際渲染結果。主軸為水平（<code>row</code>），<code>align-items</code> 使項目在<strong>垂直方向</strong>靠上、置中、靠下。`,
+      SL:`來看實際效果！主軸是水平的（<code>row</code>），所以 <code>align-items</code> 會讓項目在<strong>垂直方向</strong>靠上、置中、靠下 ✨`},
+    blocks:[preview([
+      {title:'flex-start', html:demo('align-items:flex-start', {h:150})},
+      {title:'center', html:demo('align-items:center', {h:150})},
+      {title:'flex-end', html:demo('align-items:flex-end', {h:150})}
+    ], '↑ 三個容器都是 flex-direction: row，只差 align-items 的值')],
+    q:{ TL:`比較三種垂直對齊的差異。確認觀察完畢後繼續。`,
+        SL:`三種垂直對齊的差別看出來了嗎？看完就繼續囉！`},
+    btns:['確認完畢'] },
+
+  { ai:{
+      TL:`預設值 <code>stretch</code>：項目<strong>未設定高度</strong>時，會拉伸至容器高度；改為 <code>flex-start</code> 後，項目恢復為內容高度。`,
+      SL:`再看預設值 <code>stretch</code>！如果項目<strong>沒有設定高度</strong>，它就會被拉長，填滿整個容器的高度；改成 <code>flex-start</code>，項目就恢復成內容的高度 😊`},
+    blocks:[preview([
+      {title:'stretch（預設）', html:demo('align-items:stretch', {h:150, auto:true})},
+      {title:'flex-start', html:demo('align-items:flex-start', {h:150, auto:true})}
+    ], '↑ 兩邊的項目都沒有設定高度')],
+    q:{ TL:`<code>stretch</code> 的效果清楚嗎？`,
+        SL:`<code>stretch</code> 的效果有清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`設定 <code>flex-direction: column</code> 時，主軸改為垂直，<code>align-items</code> 改為控制<strong>水平方向</strong>。兩個對齊屬性的方向會對調。`,
+      SL:`最後一個重要提醒！還記得第二步的主軸會跟著方向改變嗎？當 <code>flex-direction: column</code> 時，主軸變成垂直，所以 <code>align-items</code> 就改成控制<strong>水平方向</strong>了，兩個屬性的方向會對調喔 😉`},
+    blocks:[cssBlock('.gallery',[['display','flex'],['flex-direction','column'],['align-items','center','此時控制水平方向']]),
+      preview([{title:'flex-direction: column + align-items: center', html:demo('flex-direction:column;align-items:center', {h:190})}],
+        '↑ 項目由上而下排列，並在水平方向置中')],
+    q:{ TL:`方向改變後，兩個對齊屬性會對調。這個規則清楚嗎？`,
+        SL:`方向改變後，兩個對齊屬性會對調，這樣清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`以下為本步驟的確認題。`,
+      SL:`太厲害了，只剩最後一步了！🎉 先來回答這一題～`},
+    final:{ q:`在 <code>flex-direction: row</code> 的容器中，想讓項目在<strong>垂直方向置中</strong>，應該設定哪一個？`,
+      opts:['justify-content: center','align-items: center','flex-direction: column','text-align: center'], answer:1 } }
+]},
+
+// ── Step 5：綜合練習 ──
+{ name:'綜合練習', rounds:[
+  { ai:{
+      TL:`本步驟綜合前四步的屬性，製作<strong>導覽列</strong>：選單項目水平排列、分散至兩端，並在導覽列中垂直置中。目標版面如下。`,
+      SL:`最後一步啦！🥳 我們把前面學的全部用上，一起做一個網站常見的<strong>導覽列</strong>：選單項目水平排列、分散到兩端，而且在導覽列裡垂直置中。目標長這樣 👇`},
+    blocks:[preview([{title:'目標：.nav 導覽列', html:demo('justify-content:space-between;align-items:center', {h:64, labels:NAV, wide:true})}])],
+    q:{ TL:`準備好後點選繼續。`,
+        SL:`看起來不難吧？準備好一步一步做出來了嗎？`},
+    btns:['準備好了'] },
+
+  { ai:{
+      TL:`第一步：將 <code>.nav</code> 設為 flex 容器。加上 <code>display: flex</code> 後，選單項目水平排列並靠左。`,
+      SL:`第一步，先把 <code>.nav</code> 變成 flex 容器～加上 <code>display: flex</code>，選單項目就會水平排在左邊了！`},
+    blocks:[cssBlock('.nav',[['display','flex']]),
+      preview([{title:'目前的樣子', html:demo('', {h:64, labels:NAV, wide:true})}])],
+    q:{ TL:`項目已水平排列，下一步為分散項目。看完了嗎？`,
+        SL:`項目已經水平排列了，接下來要讓它們分散開來～看完了嗎？`},
+    btns:['看完了','需要再看一下'] },
+
+  { ai:{
+      TL:`第二步：使用主軸對齊的 <code>justify-content: space-between</code>，將項目分散至兩端。`,
+      SL:`第二步，讓項目分散到兩端！你還記得要用哪個屬性嗎？沒錯，就是主軸對齊的 <code>justify-content: space-between</code> 👍`},
+    blocks:[cssBlock('.nav',[['display','flex'],['justify-content','space-between','分散到兩端']]),
+      preview([{title:'目前的樣子', html:demo('justify-content:space-between', {h:64, labels:NAV, wide:true})}])],
+    q:{ TL:`項目已分散，但仍貼齊上方。確認觀察完畢後繼續。`,
+        SL:`項目分散開了，但好像都貼在上方？看完就繼續囉！`},
+    btns:['確認完畢'] },
+
+  { ai:{
+      TL:`第三步：使用交錯軸對齊的 <code>align-items: center</code>，使項目在導覽列中<strong>垂直置中</strong>。版面完成。`,
+      SL:`第三步，用交錯軸對齊的 <code>align-items: center</code>，讓項目在導覽列裡<strong>垂直置中</strong>～這樣就完成啦！✨`},
+    blocks:[cssBlock('.nav',[['display','flex'],['justify-content','space-between'],['align-items','center','垂直置中']]),
+      preview([{title:'完成', html:demo('justify-content:space-between;align-items:center', {h:64, labels:NAV, wide:true})}])],
+    q:{ TL:`結果與目標版面相同。這樣清楚嗎？`,
+        SL:`跟一開始的目標一模一樣了！這樣清楚嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`三行程式碼的用途：<code>display: flex</code> 建立容器、<code>justify-content</code> 控制主軸、<code>align-items</code> 控制交錯軸。未設定 <code>flex-direction</code>，因為預設值 <code>row</code> 即為水平排列。`,
+      SL:`我們一起回顧一下這三行 😊 <code>display: flex</code> 建立容器、<code>justify-content</code> 管主軸、<code>align-items</code> 管交錯軸。這裡沒有寫 <code>flex-direction</code>，是因為預設值 <code>row</code> 剛好就是我們要的水平排列喔！`},
+    blocks:[refCard('三行程式碼各自的工作',[
+      ['display: flex','建立 flex 容器'],
+      ['justify-content','主軸（水平）分散到兩端'],
+      ['align-items','交錯軸（垂直）置中'],
+      ['flex-direction','未設定，使用預設值 row']])],
+    q:{ TL:`每一行的用途清楚嗎？`,
+        SL:`每一行的用途都清楚了嗎？`},
+    btns:['清楚了','需要再確認'] },
+
+  { ai:{
+      TL:`以下為最後一題確認題。`,
+      SL:`最後一題了，加油！🎉 這次換個樣子的導覽列，想想要用哪些屬性組合～`},
+    blocks:[preview([{title:'目標版面：.nav 導覽列', html:demo('justify-content:flex-end;align-items:center', {h:64, labels:NAV, wide:true})}],
+      '提示：.nav 已經設定 display: flex')],
+    final:{ q:`想讓選單項目<strong>靠右排列</strong>（順序維持首頁、作品、關於、聯絡），並在導覽列中<strong>垂直置中</strong>，應該再加入哪一組設定？`,
+      opts:['justify-content: flex-end;　align-items: center;','align-items: flex-end;　justify-content: center;','justify-content: flex-end;　text-align: center;','flex-direction: row-reverse;　align-items: center;'], answer:0 } }
+]}
+];
+
+const CLOSING = {
+  TL:`已完成全部五個步驟。請依照現場說明填寫問卷。`,
+  SL:`全部完成啦！🎉🎉 你已經學會建立容器、改變方向，還有主軸和交錯軸的對齊，真的很棒！謝謝你陪我一起學 Flexbox，接下來請依照現場說明填寫問卷喔 😊`
+};
+
+
+// ═══════════════════════════════════════════
+// 狀態與記錄
+// ═══════════════════════════════════════════
+const ca = document.getElementById('chatArea');
+let PID = params.get('pid') || '';
+let stepIdx = 0, roundIdx = 0, finalChoice = null, finished = false, startCode = '';
+const stepT = STEPS.map(()=>({ start:null, qShown:null, submit:null, choice:'', correct:'' }));
+
+const expLog = { events: [] };
+let T0 = null;
+function log(type, data = {}){
+  expLog.events.push({ t: T0 ? Date.now() - T0 : 0, step: stepIdx + 1, round: roundIdx, type, data });
+}
+function localTime(ms){
+  const d = new Date(ms), p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+const sec = ms => Math.round(ms / 100) / 10;   // 秒，取到小數第一位
+
+// ═══════════════════════════════════════════
+// 開始畫面
+// ═══════════════════════════════════════════
+(function initStart(){
+  if(!PID){
+    const sel = document.getElementById('pidSelect');
+    sel.innerHTML = '<option value="">請選擇</option>' +
+      Array.from({length:N_PARTICIPANTS},(_,i)=>'P'+String(i+1).padStart(2,'0')).map(p=>`<option>${p}</option>`).join('');
+    document.getElementById('pidBox').classList.remove('hidden');
+  }
+  if(!GAS_URL) document.getElementById('startNote').textContent = '離線測試模式：任意代碼皆可開始，資料不會傳送。';
+  document.getElementById('startBtn').onclick = tryStart;
+  document.getElementById('codeInput').addEventListener('keydown', e => { if(e.key === 'Enter') tryStart(); });
+  if(DEBUG) document.getElementById('debugPanel').classList.add('show');
+})();
+
+async function tryStart(){
+  const msg = document.getElementById('startMsg');
+  const btn = document.getElementById('startBtn');
+  if(!PID) PID = document.getElementById('pidSelect').value;
+  const code = document.getElementById('codeInput').value.trim();
+  if(!PID){ msg.textContent = '請選擇座位編號。'; return; }
+  if(!code){ msg.textContent = '請輸入開始代碼。'; return; }
+
+  btn.disabled = true; btn.textContent = '驗證中…'; msg.textContent = '';
+  try{
+    if(GAS_URL){
+      const url = `${GAS_URL}?action=start&pid=${encodeURIComponent(PID)}&cond=${encodeURIComponent(COND)}&code=${encodeURIComponent(code)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if(!data.ok) throw new Error(data.msg || '無法開始，請舉手告知研究者。');
+    }
+    startCode = code;
+    begin();
+  }catch(err){
+    msg.textContent = err.message.startsWith('Failed') ? '連線失敗，請舉手告知研究者。' : err.message;
+    btn.disabled = false; btn.textContent = '開始學習';
+    if(PID && !params.get('pid')) PID = '';
+  }
+}
+
+function begin(){
+  T0 = Date.now();
+  Object.assign(expLog, {
+    pid: PID, cond: COND, style: STYLE, cue: CUE, wait_ms: WAIT_MS,
+    screen: screen.width + 'x' + screen.height,
+    viewport: innerWidth + 'x' + innerHeight,
+    ua: navigator.userAgent,
+    start: T0, started_at: localTime(T0)
+  });
+  document.getElementById('startOverlay').classList.add('hide');
+  log('begin');
+  startStep(0);
+}
+
+// ═══════════════════════════════════════════
+// 對話提示線索
+// ═══════════════════════════════════════════
+function renderCue(){
+  const slot = document.getElementById('cueSlot');
+  if(CUE === 'NoC'){ slot.innerHTML = ''; return; }
+  const total = STEPS.length;
+  const R = STEPS[stepIdx].rounds.length;
+  const within = finished ? 1 : roundIdx / R;
+
+  if(CUE === 'Pro'){
+    let html = '<div class="cue-pro" aria-label="學習進度">';
+    for(let s = 0; s < total; s++){
+      let w = 0;
+      if(s < stepIdx || finished) w = 100;
+      else if(s === stepIdx) w = Math.max(within * 100, 4);
+      html += `<div class="cue-seg"><i style="width:${w}%"></i></div>`;
+    }
+    slot.innerHTML = html + '</div>';
+  } else {
+    const tail = (roundIdx >= R || finished) ? '<b>本步驟完成</b>' : `本步驟 <b>${roundIdx + 1}</b> / ${R}`;
+    slot.innerHTML = `<div class="cue-txt">第 <b>${stepIdx + 1}</b> 步（共 ${total} 步）：${STEPS[stepIdx].name}　｜　${tail}</div>`;
+  }
+}
+
+// ═══════════════════════════════════════════
+// 對話流程
+// ═══════════════════════════════════════════
+function scrollBottom(){ setTimeout(()=>ca.scrollTo({top:ca.scrollHeight,behavior:'smooth'}), 80); }
+function addNode(html, delay = 0){
+  return new Promise(res=>{
+    setTimeout(()=>{
+      const d = document.createElement('div');
+      d.innerHTML = html.trim();
+      const el = d.firstElementChild;
+      el.classList.add('fade-in');
+      ca.appendChild(el);
+      scrollBottom();
+      res();
+    }, delay);
+  });
+}
+const aiMsg = t => `<div class="ai-msg"><div class="av">AI</div><div class="ai-bubble">${t}</div></div>`;
+
+function wait(ms){
+  log('wait_start', { ms });
+  return new Promise(res => setTimeout(()=>{ log('wait_end', { ms }); res(); }, ms));
+}
+function updateHint(t){ document.getElementById('footerHint').textContent = t; }
+function setSubmit(state, label, handler){
+  const b = document.getElementById('submitBtn');
+  b.classList.remove('ready','sent');
+  if(state) b.classList.add(state);
+  if(label) document.getElementById('submitLabel').textContent = label;
+  if(handler) b.onclick = handler;
+}
+
+async function renderRound(r){
+  roundIdx = r;
+  renderCue();
+  log('round_start');
+  const rd = STEPS[stepIdx].rounds[r];
+
+  await addNode(aiMsg(rd.ai[STYLE]), 100);
+  let d = 300;
+  for(const b of (rd.blocks || [])){ await addNode(b, d); d = 200; }
+
+  if(rd.final){
+    updateHint('選擇答案後點選提交');
+    await addNode(`<div class="q-block">
+      <div class="q-label"><div class="q-dot"></div>確認題</div>
+      <div class="q-final">${rd.final.q}</div>
+      <div class="opts" id="opts">${rd.final.opts.map((o,i)=>
+        `<div class="opt" onclick="pickFinal(${i})"><div class="opt-badge">${'ABCD'[i]}</div><span class="opt-tag">${o}</span></div>`).join('')}
+      </div></div>`, 300);
+    stepT[stepIdx].qShown = Date.now();
+    log('final_shown');
+  } else {
+    updateHint('閱讀後回應 AI 的問題');
+    await addNode(`<div class="ai-question">
+      <div class="q-text">${rd.q[STYLE]}</div>
+      <div class="response-btns">${rd.btns.map(t=>`<button class="res-btn" onclick="respond(this)">${t}</button>`).join('')}</div>
+    </div>`, 300);
+  }
+}
+
+async function respond(btn){
+  const label = btn.textContent;
+  log('response', { label });
+  btn.parentElement.querySelectorAll('.res-btn').forEach(b=>{
+    b.classList.toggle('clicked', b === btn);
+    b.disabled = true;
+  });
+  await addNode(`<div class="user-msg"><div class="user-bubble">${label}</div></div>`, 200);
+  await wait(WAIT_MS);
+  await renderRound(roundIdx + 1);
+}
+
+function pickFinal(i){
+  finalChoice = i;
+  log('final_pick', { choice: 'ABCD'[i] });
+  document.querySelectorAll('#opts .opt').forEach((el,k)=>el.classList.toggle('selected', k === i));
+  updateHint('已選擇選項 ' + 'ABCD'[i]);
+  setSubmit('ready');
+}
+
+// 提交確認題：不顯示對錯，避免成為額外回饋
+async function submitStep(){
+  if(finalChoice === null) return;
+  const st = STEPS[stepIdx];
+  const R = st.rounds.length;
+  const t = stepT[stepIdx];
+  t.submit = Date.now();
+  t.choice = 'ABCD'[finalChoice];
+  t.correct = finalChoice === st.rounds[R-1].final.answer ? 1 : 0;
+  log('submit', { choice: t.choice, correct: t.correct, q_sec: sec(t.submit - t.qShown), step_sec: sec(t.submit - t.start) });
+  document.getElementById('opts').classList.add('locked');
+  setSubmit('sent');
+
+  roundIdx = R;
+  renderCue();
+
+  if(stepIdx < STEPS.length - 1){
+    updateHint(`已提交 Step ${stepIdx + 1}`);
+    await wait(WAIT_MS);
+    startStep(stepIdx + 1);
+  } else {
+    finished = true;
+    expLog.end = Date.now();
+    expLog.completed_at = localTime(expLog.end);
+    expLog.total_sec = sec(expLog.end - expLog.start);
+    log('complete');
+    renderCue();
+    updateHint('');
+    await wait(WAIT_MS);
+    await addNode(aiMsg(CLOSING[STYLE]), 100);
+    sendResult();
+  }
+}
+
+function startStep(i){
+  stepIdx = i; finalChoice = null; finished = false;
+  ca.innerHTML = '';
+  stepT[i].start = Date.now();
+  setSubmit(null, i === STEPS.length - 1 ? '提交並完成' : '提交並繼續', submitStep);
+  log('step_start');
+  renderRound(0);
+}
+
+// ═══════════════════════════════════════════
+// 送出結果
+// ═══════════════════════════════════════════
+function buildPayload(){
+  return {
+    action: 'submit',
+    pid: expLog.pid, cond: COND, style: STYLE, cue: CUE, code: startCode,
+    started_at: expLog.started_at, completed_at: expLog.completed_at, total_sec: expLog.total_sec,
+    steps: stepT.map(t => ({
+      choice: t.choice, correct: t.correct,
+      q_sec: t.qShown && t.submit ? sec(t.submit - t.qShown) : '',
+      step_sec: t.start && t.submit ? sec(t.submit - t.start) : ''
+    })),
+    correct_n: stepT.reduce((n,t)=>n + (t.correct === 1 ? 1 : 0), 0),
+    wait_ms: WAIT_MS, screen: expLog.screen, viewport: expLog.viewport, ua: expLog.ua,
+    events: expLog.events
+  };
+}
+
+async function sendResult(){
+  const payload = buildPayload();
+  try { localStorage.setItem('flex_' + COND + '_' + payload.pid + '_' + expLog.start, JSON.stringify(payload)); } catch(e){}
+  console.log('[result]', JSON.stringify(payload));
+
+  if(!GAS_URL){ afterSent(); return; }
+  setSubmit('sent', '資料傳送中…');
+  updateHint('資料傳送中，請稍候');
+  try{
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if(!data.ok) throw new Error(data.msg || 'save failed');
+    afterSent();
+  }catch(err){
+    updateHint('資料傳送失敗，請點選「重新傳送」；仍失敗請舉手告知研究者');
+    setSubmit('ready', '重新傳送', sendResult);
+  }
+}
+
+function afterSent(){
+  if(FORM2_PREFILL){
+    updateHint('資料已儲存，請點選右下角前往問卷');
+    setSubmit('ready', '前往問卷', ()=>{ location.href = FORM2_PREFILL.replace('{pid}', encodeURIComponent(expLog.pid)); });
+  } else {
+    updateHint('資料已儲存，請點選右下角關閉視窗');
+    setSubmit('ready', '關閉視窗', ()=>{
+      window.close();
+      setTimeout(()=>{ setSubmit('sent', '已完成'); updateHint('請直接關閉此分頁，並依現場說明填寫問卷'); }, 300);
+    });
+  }
+}
+</script>
+</body>
+</html>
